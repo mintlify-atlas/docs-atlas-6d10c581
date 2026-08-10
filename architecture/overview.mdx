@@ -9,10 +9,10 @@ PDF Insight Pro is built on a modular, layered architecture that enforces a stri
 ## Layers
 
 <CardGroup cols={2}>
-  <Card title="Presentation Layer" icon="display">
+  <Card title="Presentation Layer" icon="display" href="/architecture/overview">
     End-user clients that speak HTTP/JSON to the API. Includes the **Web Browser UI** (served from `static/`) and the **Android WebView Client** bundled in the `Android App/` directory. Neither client contains business logic; they delegate everything to the API layer.
   </Card>
-  <Card title="API Layer" icon="route">
+  <Card title="API Layer" icon="route" href="/api/overview">
     FastAPI route handlers living in `api/`. Four modules divide responsibilities cleanly:
     - `upload_routes.py` — PDF intake and chunking
     - `chat_routes.py` — query processing and response streaming
@@ -21,26 +21,26 @@ PDF Insight Pro is built on a modular, layered architecture that enforces a stri
 
     All modules are wired together in `app.py` via the `create_app()` factory.
   </Card>
-  <Card title="Service Layer" icon="gears">
+  <Card title="Service Layer" icon="gears" href="/architecture/rag-pipeline">
     Core business logic in `services/`:
     - `rag_service.py` — `RAGService` class: agent creation, tool orchestration, fallback strategy
     - `llm_service.py` — `ChatGroq` instantiation and Tavily tool factory
     - `session_service.py` — `SessionManager` class: in-memory cache + file persistence
   </Card>
-  <Card title="Utility Layer" icon="wrench">
+  <Card title="Utility Layer" icon="wrench" href="/architecture/rag-pipeline">
     Stateless helper functions in `utils/`:
     - `text_processing.py` — PDF loading, paragraph chunking, embedding generation, context assembly
     - `faiss_utils.py` — FAISS HNSW index construction, similarity search, filtering
     - `session_utils.py` — pickle serialisation/deserialisation, file-path helpers, validation
   </Card>
-  <Card title="Storage" icon="hard-drive">
+  <Card title="Storage" icon="hard-drive" href="/architecture/session-management">
     The `uploads/` directory (`Config.UPLOAD_DIR`) is the single physical store. It holds two artefact types side-by-side:
     - `{session_id}_{filename}.pdf` — the original uploaded PDF
     - `{session_id}_session.pkl` — the pickle-serialised session snapshot (chunks + chat history)
 
     The FAISS index is held **in memory only** and is rebuilt from the serialised chunks when a session is reloaded after a restart.
   </Card>
-  <Card title="External Services" icon="cloud">
+  <Card title="External Services" icon="cloud" href="/configuration">
     Two external APIs are consumed at the service layer:
     - **Groq LLM API** (`GROQ_API_KEY`) — powers all `ChatGroq` instances used for inference. Default model: `llama-3.1-8b-instant`.
     - **Tavily Web Search API** (`TAVILY_API_KEY`) — optional web-augmentation tool exposed to the LangChain agent when `use_search=True`.

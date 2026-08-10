@@ -1,22 +1,22 @@
 ---
-title: "PDF Insight Pro: Agentic RAG for PDF Documents"
+title: "PDF Insight Pro — Agentic RAG API for PDF Documents"
 sidebarTitle: "Home"
-description: "Upload PDFs and get intelligent answers powered by LangChain agents, FAISS vector search, and Groq LLMs — with optional real-time web validation via Tavily."
+description: "Upload PDFs and get intelligent answers powered by LangChain agents, FAISS vector search, and Groq LLMs with optional real-time web validation via Tavily."
 ---
 
 PDF Insight Pro is a production-ready document intelligence API that combines Retrieval Augmented Generation (RAG) with LangChain tool-calling agents. Upload any PDF, then query it in natural language — the system retrieves semantically relevant chunks, invokes a Groq-powered LLM, and optionally validates answers against live web results via Tavily.
 
 <CardGroup cols={2}>
-  <Card title="Quickstart" icon="rocket" href="/quickstart">
+  <Card title="Quickstart" icon="rocket" href="quickstart">
     Run PDF Insight Pro locally and make your first API call in minutes.
   </Card>
-  <Card title="Configuration" icon="sliders" href="/configuration">
+  <Card title="Configuration" icon="sliders" href="configuration">
     Set API keys, tune chunk sizes, select models, and configure FAISS parameters.
   </Card>
-  <Card title="Architecture Overview" icon="diagram-project" href="/architecture/overview">
+  <Card title="Architecture Overview" icon="diagram-project" href="architecture/overview">
     Understand the layered architecture — API routes, services, utilities, and storage.
   </Card>
-  <Card title="API Reference" icon="code" href="/api/overview">
+  <Card title="API Reference" icon="code" href="api/overview">
     Full reference for all REST endpoints: upload, chat, sessions, and models.
   </Card>
 </CardGroup>
@@ -43,22 +43,22 @@ PDF Insight Pro processes your documents through a four-stage pipeline:
 ## Key Features
 
 <CardGroup cols={2}>
-  <Card title="Agentic RAG" icon="brain">
+  <Card title="Agentic RAG" icon="brain" href="architecture/rag-pipeline">
     LangChain `create_tool_calling_agent` drives multi-step retrieval — the agent can call `vector_database_search` and `tavily_search_results_json` autonomously.
   </Card>
-  <Card title="FAISS HNSW Index" icon="magnifying-glass">
+  <Card title="FAISS HNSW Index" icon="magnifying-glass" href="architecture/rag-pipeline">
     Fast approximate nearest-neighbour search with configurable `efConstruction` and `efSearch` parameters for precision/speed trade-offs.
   </Card>
-  <Card title="Multiple LLMs via Groq" icon="microchip">
+  <Card title="Multiple LLMs via Groq" icon="microchip" href="api/models">
     Switch between Llama 4 Scout 17B, Llama 3.1 8B Instant, Llama 3.3 70B Versatile, and GPT-OSS 120B at upload time.
   </Card>
-  <Card title="Web Search Augmentation" icon="globe">
+  <Card title="Web Search Augmentation" icon="globe" href="api/chat">
     Toggle `use_search: true` in any chat request to let the agent verify document content against live Tavily web results.
   </Card>
-  <Card title="Session Persistence" icon="floppy-disk">
+  <Card title="Session Persistence" icon="floppy-disk" href="architecture/session-management">
     Sessions survive restarts — data is serialised to disk and reconstructed on demand, keeping the FAISS index and chat history intact.
   </Card>
-  <Card title="Docker & HF Spaces" icon="docker">
+  <Card title="Docker & HF Spaces" icon="docker" href="deployment/docker">
     First-class Docker support and a GitHub Actions workflow for zero-config deployment to Hugging Face Spaces.
   </Card>
 </CardGroup>

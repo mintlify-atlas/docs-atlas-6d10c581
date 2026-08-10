@@ -1,7 +1,7 @@
 ---
 title: "Agentic RAG Pipeline: Retrieval, Reasoning, and Web Search"
 sidebarTitle: "RAG Pipeline"
-description: "Deep dive into PDF Insight Pro's LangChain-powered agentic RAG pipeline: document chunking, FAISS embeddings, tool-calling agents, and Tavily web augmentation."
+description: "Deep dive into PDF Insight Pro's agentic RAG pipeline: document chunking, FAISS HNSW indexing, tool-calling agents, and optional Tavily web augmentation."
 ---
 
 PDF Insight Pro's RAG pipeline operates in two distinct phases: **document ingestion** — run once at upload time — and **query processing** — run on every chat turn. What makes the pipeline truly *agentic* is the second phase: instead of doing a single retrieval pass and feeding the result blindly to the LLM, the system wraps the LLM in a LangChain `AgentExecutor` that is given explicit tools it can call repeatedly. The agent decides on its own whether to search the vector database, invoke the Tavily web-search API, or combine both — before composing a final answer. This tool-calling loop runs for up to `Config.AGENT_MAX_ITERATIONS` (2) iterations, after which a three-tier fallback strategy guarantees a response is always returned.

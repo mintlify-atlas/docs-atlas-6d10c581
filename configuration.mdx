@@ -1,7 +1,7 @@
 ---
 title: "Configure PDF Insight Pro: Models, Chunking, and Search"
 sidebarTitle: "Configuration"
-description: "Complete reference for PDF Insight Pro environment variables and Config class settings covering API keys, model selection, chunking, FAISS, and agent parameters."
+description: "PDF Insight Pro configuration reference: environment variables and Config class settings for API keys, models, chunking, FAISS index, and agent tuning."
 ---
 
 PDF Insight Pro's runtime behaviour is governed by two complementary layers: **environment variables** loaded at startup via `python-dotenv`, and the **`Config` class** defined in `configs/config.py`. Environment variables supply secrets and external-service credentials, while the `Config` class centralises every tuneable constant — from chunk sizes and FAISS index parameters to agent iteration limits and Tavily search depth. You can override `Config` values by editing `configs/config.py` directly, or you can supply the API-key variables exclusively through a `.env` file placed in the project root.

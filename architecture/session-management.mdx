@@ -1,5 +1,5 @@
 ---
-title: "Session Management: Persistence and Lifecycle"
+title: "Session Management: Cache, Persistence, and Lifecycle"
 sidebarTitle: "Sessions"
 description: "How PDF Insight Pro stores, retrieves, and cleans up session data including FAISS indexes, chat history, and document chunks across server restarts."
 ---
@@ -153,7 +153,7 @@ Because the FAISS index is not pickled, reloading a session after a process rest
 
 Both artefacts for a given session share the same `uploads/` directory:
 
-```
+```text
 uploads/
 ├── {session_id}_{original_filename}.pdf
 └── {session_id}_session.pkl

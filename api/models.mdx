@@ -1,7 +1,7 @@
 ---
-title: "GET /models — List Available LLM Models"
+title: "GET /models — List Available LLM Models for PDF Insight Pro"
 sidebarTitle: "GET /models"
-description: "Returns the list of available Groq-hosted language models that can be selected when uploading a PDF to PDF Insight Pro."
+description: "Returns the list of Groq-hosted LLM models supported by PDF Insight Pro. Use any returned model id as the model_name field in upload or chat requests."
 ---
 
 The `/models` endpoint returns the complete list of LLM model configurations that the server supports. The `id` value from any entry in the response can be passed as the `model_name` field in `POST /upload-pdf` (to set the default model for a session) or in `POST /chat` (to override the model for a single request). This endpoint requires no authentication and no request body.

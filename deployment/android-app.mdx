@@ -174,7 +174,7 @@ The following permissions are declared in `AndroidManifest.xml`:
 |---|---|---|
 | `android.permission.INTERNET` | Yes | Allows the `WebView` to make HTTP/HTTPS requests to the deployed server |
 | `android.permission.ACCESS_NETWORK_STATE` | Yes | Used by `CheckNetwork.isInternetAvailable()` to detect connectivity before loading |
-| `android.permission.WRITE_EXTERNAL_STORAGE` | Runtime (API < 23) | Requested at runtime to save downloads via the `DownloadManager` |
+| `android.permission.WRITE_EXTERNAL_STORAGE` | Runtime (API ≥ 23) | Requested at runtime on Android 6.0+ to save downloads via the `DownloadManager` |
 
 ## Minimum SDK
 

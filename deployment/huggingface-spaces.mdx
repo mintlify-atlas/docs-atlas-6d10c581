@@ -1,5 +1,5 @@
 ---
-title: "Deploy PDF Insight Pro to Hugging Face Spaces"
+title: "Deploy PDF Insight Pro to Hugging Face Spaces via CI/CD"
 sidebarTitle: "HF Spaces"
 description: "Automatically deploy PDF Insight Pro to Hugging Face Spaces using the included GitHub Actions workflow that syncs on every push to main."
 ---
@@ -68,9 +68,7 @@ PDF Insight Pro ships with a ready-to-use GitHub Actions CI/CD pipeline defined 
   </Step>
 
   <Step title="Push to main to trigger deployment">
-    Any push to the `main` branch now triggers the workflow. You can also
-    trigger it manually from the **Actions** tab in your GitHub repository by
-    selecting **Sync to Hugging Face Space → Run workflow**.
+    Any push to the `main` branch now triggers the workflow automatically.
 
     Monitor the Space build logs at:
     ```

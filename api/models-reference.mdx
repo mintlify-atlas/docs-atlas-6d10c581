@@ -202,8 +202,9 @@ Metadata attached to each `DocumentChunk` at ingestion time and stored alongside
 
 The following examples show valid JSON bodies for every request model.
 
+**`ChatRequest` — full payload with web search enabled**
+
 ```json
-// ChatRequest — ask a question with optional web search enabled
 {
   "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
   "query": "What are the key findings in the executive summary?",
@@ -212,16 +213,18 @@ The following examples show valid JSON bodies for every request model.
 }
 ```
 
+**`ChatRequest` — minimal payload (defaults applied for `use_search` and `model_name`)**
+
 ```json
-// ChatRequest — minimal (defaults applied for use_search and model_name)
 {
   "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
   "query": "Summarise section 3"
 }
 ```
 
+**`SessionRequest` — used for `/chat-history`, `/clear-history`, `/remove-pdf`**
+
 ```json
-// SessionRequest — used for /chat-history, /clear-history, /remove-pdf
 {
   "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
 }
