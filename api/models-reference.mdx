@@ -1,0 +1,228 @@
+---
+title: "Pydantic Data Models Reference for PDF Insight Pro API"
+sidebarTitle: "Data Models"
+description: "Complete reference for all Pydantic request and response models used by the PDF Insight Pro REST API, with field types, defaults, and descriptions."
+---
+
+All request and response bodies in PDF Insight Pro are validated by Pydantic v2 models defined in `models/models.py`. Every field is typed, and required fields will produce a `422 Unprocessable Entity` response if omitted or malformed. This page documents every public model used across the REST API — from the chat and upload endpoints down to the internal document-processing structures.
+
+---
+
+## Request Models
+
+### `ChatRequest`
+
+Sent as the JSON body of `POST /chat`. Specifies the session to query, the user's question, and optional controls for web-search augmentation and model selection.
+
+<ParamField body="session_id" type="string" required>
+  The session identifier returned by `POST /upload-pdf`. Every chat turn must reference a valid, active session.
+</ParamField>
+
+<ParamField body="query" type="string" required>
+  The natural-language question to ask about the uploaded document. Must be at least **3 characters** after stripping leading/trailing whitespace; blank or very short queries are rejected with `400 Bad Request`.
+</ParamField>
+
+<ParamField body="use_search" type="boolean" default="false">
+  When `true`, the agent augments its answer with results from a Tavily web-search tool call in addition to the local FAISS vector index. Requires `TAVILY_API_KEY` to be configured on the server.
+</ParamField>
+
+<ParamField body="model_name" type="string" default="meta-llama/llama-4-scout-17b-16e-instruct">
+  The Groq model ID to use for response generation. Must be one of the IDs listed by `GET /models`. Defaults to Llama 4 Scout 17B if omitted.
+</ParamField>
+
+---
+
+### `SessionRequest`
+
+Sent as the JSON body of `/chat-history`, `/clear-history`, and `/remove-pdf`. Identifies the session to act on.
+
+<ParamField body="session_id" type="string" required>
+  The session identifier returned by `POST /upload-pdf`.
+</ParamField>
+
+---
+
+## Response Models
+
+### `UploadResponse`
+
+Returned by a successful `POST /upload-pdf` call.
+
+<ResponseField name="status" type="string">
+  Always `"success"` on a successful upload.
+</ResponseField>
+
+<ResponseField name="session_id" type="string">
+  A UUID string that uniquely identifies the newly created session. Pass this value as `session_id` in all subsequent requests.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  A human-readable confirmation message, e.g. `"Processed report.pdf"`.
+</ResponseField>
+
+---
+
+### `ChatResponse`
+
+Returned by a successful `POST /chat` call.
+
+<ResponseField name="status" type="string">
+  Always `"success"` on a successful response.
+</ResponseField>
+
+<ResponseField name="answer" type="string">
+  The LLM-generated answer to the user's query, grounded in the retrieved document context and (optionally) web-search results.
+</ResponseField>
+
+<ResponseField name="context_used" type="array of objects">
+  The document chunks retrieved from the FAISS index and passed to the LLM as context for this turn.
+
+  <Expandable title="context_used item">
+    <ResponseField name="text" type="string">
+      The raw text content of the retrieved chunk.
+    </ResponseField>
+
+    <ResponseField name="score" type="float">
+      The FAISS L2 distance score for this chunk relative to the query embedding. **Lower values indicate higher similarity** — a score of `0.0` would be a perfect match.
+    </ResponseField>
+
+    <ResponseField name="metadata" type="object">
+      Source metadata attached to the chunk at indexing time. Typically contains `page` (integer page number within the PDF) and `source` (the original filename).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### `ChatHistoryResponse`
+
+Returned by `POST /chat-history`.
+
+<ResponseField name="status" type="string">
+  Always `"success"` when the session is found.
+</ResponseField>
+
+<ResponseField name="history" type="array of objects">
+  The ordered conversation history for the session. Each item represents one exchange.
+
+  <Expandable title="history item">
+    <ResponseField name="user" type="string">
+      The user's original query text for this turn.
+    </ResponseField>
+
+    <ResponseField name="assistant" type="string">
+      The assistant's generated answer for this turn.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### `StatusResponse`
+
+Returned by both `/clear-history` and `/remove-pdf` on success.
+
+<ResponseField name="status" type="string">
+  Always `"success"` when the operation completes.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  A human-readable description of the outcome, for example `"Chat history cleared"` or `"PDF file and session removed successfully"`.
+</ResponseField>
+
+---
+
+### `ModelsResponse`
+
+Returned by `GET /models`.
+
+<ResponseField name="models" type="array of ModelInfo">
+  The list of Groq models available for use as `model_name` in `ChatRequest`.
+
+  <Expandable title="ModelInfo">
+    <ResponseField name="id" type="string">
+      The model identifier string to supply as `model_name` in a `ChatRequest`, e.g. `"meta-llama/llama-4-scout-17b-16e-instruct"`.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      A short human-readable display name, e.g. `"Llama 4 Scout 17B"`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### `ErrorResponse`
+
+Returned whenever the API cannot fulfil a request. The `status` field distinguishes application-level errors from HTTP transport errors.
+
+<ResponseField name="status" type="string">
+  A short error category string such as `"error"`.
+</ResponseField>
+
+<ResponseField name="detail" type="string">
+  A human-readable description of what went wrong. Matches the `detail` string in FastAPI's `HTTPException` format.
+</ResponseField>
+
+<ResponseField name="type" type="string">
+  Optional. A machine-readable error type token for programmatic error handling. May be omitted when not applicable.
+</ResponseField>
+
+---
+
+## Internal Models
+
+The following models are used internally by the application's processing pipeline. They are not returned directly by any public endpoint but appear as nested structures in responses or are used during PDF ingestion and chunk retrieval.
+
+### `DocumentChunk`
+
+Represents a single processed chunk of text extracted from a PDF, as it moves through the ingestion pipeline.
+
+| Field | Type | Description |
+|---|---|---|
+| `text` | `string` | The raw text content of this chunk. |
+| `metadata` | `ChunkMetadata` | Structured metadata about the chunk's origin. |
+
+### `ChunkMetadata`
+
+Metadata attached to each `DocumentChunk` at ingestion time and stored alongside the FAISS vectors.
+
+| Field | Type | Description |
+|---|---|---|
+| `source` | `string \| null` | The originating filename or file path. |
+| `page` | `int \| null` | The zero- or one-indexed page number within the source PDF. |
+
+<Note>
+  `ChunkMetadata` is configured with `Config.extra = "allow"`, meaning the model accepts and preserves any additional metadata fields that the PDF loader or chunking pipeline may attach beyond `source` and `page`.
+</Note>
+
+---
+
+## Example Request Payloads
+
+The following examples show valid JSON bodies for every request model.
+
+```json
+// ChatRequest — ask a question with optional web search enabled
+{
+  "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "query": "What are the key findings in the executive summary?",
+  "use_search": true,
+  "model_name": "meta-llama/llama-4-scout-17b-16e-instruct"
+}
+```
+
+```json
+// ChatRequest — minimal (defaults applied for use_search and model_name)
+{
+  "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "query": "Summarise section 3"
+}
+```
+
+```json
+// SessionRequest — used for /chat-history, /clear-history, /remove-pdf
+{
+  "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+}
+```

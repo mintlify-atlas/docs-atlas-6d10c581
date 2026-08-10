@@ -1,0 +1,64 @@
+---
+title: "PDF Insight Pro REST API Overview and Authentication"
+sidebarTitle: "Overview"
+description: "Overview of the PDF Insight Pro REST API: base URL, session-based workflow, available endpoints, and how to authenticate with your API keys."
+---
+
+PDF Insight Pro exposes a FastAPI-powered REST API that lets you upload PDF documents, query them with natural-language questions, and manage chat sessions programmatically. The server listens on port **8000** when running locally and on port **7860** when deployed via Docker or Hugging Face Spaces. All endpoints accept and return JSON, with the single exception of `/upload-pdf`, which takes a `multipart/form-data` request body.
+
+## Authentication
+
+PDF Insight Pro uses **server-side authentication** rather than per-request API keys. The server reads two environment variables at startup:
+
+- `GROQ_API_KEY` — required for all LLM inference via Groq-hosted models.
+- `TAVILY_API_KEY` — required only when `use_search: true` is passed to `/chat`.
+
+Clients authenticate by virtue of having access to the server URL. There are no `Authorization` headers or tokens to include in requests. CORS is configured to allow all origins (`*`) by default, so any web client can reach a running server without additional configuration.
+
+## Base URL
+
+```bash
+# Local development
+http://localhost:8000
+
+# Docker / Hugging Face Spaces
+http://localhost:7860
+```
+
+## Workflow
+
+PDF Insight Pro is **session-based**. Every conversation is tied to a single uploaded document, and that document is identified by a `session_id` UUID that the server generates at upload time. The typical client flow is:
+
+1. **Upload a PDF** — `POST /upload-pdf` with your file and an optional `model_name`. The server saves the file, chunks and embeds the text, builds a FAISS index, and returns a `session_id`.
+2. **Query the document** — `POST /chat` with the `session_id` and your question. The server retrieves relevant chunks, runs the agentic RAG pipeline, and returns an answer.
+3. **Inspect or reset history** — `POST /chat-history` to retrieve the conversation so far, or `POST /clear-history` to wipe it.
+4. **Clean up** — `POST /remove-pdf` to delete the PDF file and free server resources when the session is no longer needed.
+
+## Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/` | Redirect to web UI |
+| POST | `/upload-pdf` | Upload and process a PDF |
+| POST | `/chat` | Query the document |
+| POST | `/chat-history` | Retrieve chat history |
+| POST | `/clear-history` | Clear chat history |
+| POST | `/remove-pdf` | Remove PDF and session |
+| GET | `/models` | List available LLM models |
+
+## Explore the API
+
+<CardGroup cols={2}>
+  <Card title="POST /upload-pdf" icon="file-arrow-up" href="/api/upload">
+    Upload a PDF and receive a session ID to use in all subsequent requests.
+  </Card>
+  <Card title="POST /chat" icon="comments" href="/api/chat">
+    Ask natural-language questions against your uploaded document.
+  </Card>
+  <Card title="Sessions" icon="clock-rotate-left" href="/api/sessions">
+    Retrieve, clear, or permanently remove a session and its associated PDF.
+  </Card>
+  <Card title="GET /models" icon="microchip" href="/api/models">
+    List available Groq-hosted LLM models you can select at upload time.
+  </Card>
+</CardGroup>

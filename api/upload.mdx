@@ -1,0 +1,67 @@
+---
+title: "POST /upload-pdf — Upload and Index a PDF Document"
+sidebarTitle: "POST /upload-pdf"
+description: "Upload a PDF file for PDF Insight Pro to extract, chunk, embed, and index. Returns a session_id used in all subsequent chat and session requests."
+---
+
+The `/upload-pdf` endpoint is the entry point for every PDF Insight Pro conversation. It accepts a `multipart/form-data` POST request containing your PDF file, saves it to the server's upload directory, extracts and chunks the text, embeds the chunks using `BAAI/bge-large-en-v1.5`, builds a FAISS index, and returns a `session_id` UUID that you must include in all subsequent `/chat`, `/chat-history`, `/clear-history`, and `/remove-pdf` requests.
+
+## Request
+
+**Method:** `POST`  
+**Path:** `/upload-pdf`  
+**Content-Type:** `multipart/form-data`
+
+<ParamField body="file" type="file" required>
+  The PDF file to upload and index. Must be a valid PDF document. Maximum file size is 50 MB.
+</ParamField>
+
+<ParamField body="model_name" type="string" default="llama-3.1-8b-instant">
+  The Groq-hosted LLM model to associate with this session. This model is used for all `/chat` calls on this session unless overridden in the request. Use `GET /models` to retrieve the full list of accepted values.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8000/upload-pdf \
+  -F "file=@/path/to/document.pdf" \
+  -F "model_name=llama-3.1-8b-instant"
+```
+
+## Response
+
+**Status:** `200 OK`
+
+<ResponseField name="status" type="string">
+  Always `"success"` on a successful upload.
+</ResponseField>
+
+<ResponseField name="session_id" type="string">
+  A UUID v4 string that uniquely identifies the newly created session. Store this value — it is required for every subsequent API call on this document.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  A human-readable confirmation string, e.g. `"Processed document.pdf"`.
+</ResponseField>
+
+```json
+{
+  "status": "success",
+  "session_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "message": "Processed document.pdf"
+}
+```
+
+## Errors
+
+| Status | Detail |
+|--------|--------|
+| 500 | `Error processing PDF: {error}` |
+
+<Note>
+  Save the returned `session_id` immediately. All subsequent `/chat`, `/chat-history`, `/clear-history`, and `/remove-pdf` calls require it. The server does not provide a way to recover a lost session ID.
+</Note>
+
+<Warning>
+  The `GROQ_API_KEY` environment variable must be set on the server before you call this endpoint. If it is missing, the request will fail during API key validation before any file processing begins.
+</Warning>

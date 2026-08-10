@@ -1,0 +1,73 @@
+---
+title: "GET /models — List Available LLM Models"
+sidebarTitle: "GET /models"
+description: "Returns the list of available Groq-hosted language models that can be selected when uploading a PDF to PDF Insight Pro."
+---
+
+The `/models` endpoint returns the complete list of LLM model configurations that the server supports. The `id` value from any entry in the response can be passed as the `model_name` field in `POST /upload-pdf` (to set the default model for a session) or in `POST /chat` (to override the model for a single request). This endpoint requires no authentication and no request body.
+
+## Request
+
+**Method:** `GET`  
+**Path:** `/models`
+
+### curl example
+
+```bash
+curl http://localhost:8000/models
+```
+
+## Response
+
+**Status:** `200 OK`
+
+<ResponseField name="models" type="array">
+  Ordered list of available model configurations. Pass the `id` of any entry as `model_name` in upload or chat requests.
+
+  <Expandable title="ModelInfo object fields">
+    <ResponseField name="id" type="string">
+      The model identifier string to use in API requests (e.g. as `model_name` in `/upload-pdf` or `/chat`).
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      A human-readable display name for the model, suitable for use in a UI selector.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Available models
+
+| id | name |
+|----|------|
+| `meta-llama/llama-4-scout-17b-16e-instruct` | Llama 4 Scout 17B |
+| `llama-3.1-8b-instant` | Llama 3.1 8B Instant |
+| `llama-3.3-70b-versatile` | Llama 3.3 70B Versatile |
+| `openai/gpt-oss-120b` | GPT-OSS 120B |
+
+### Example response
+
+```json
+{
+  "models": [
+    {
+      "id": "meta-llama/llama-4-scout-17b-16e-instruct",
+      "name": "Llama 4 Scout 17B"
+    },
+    {
+      "id": "llama-3.1-8b-instant",
+      "name": "Llama 3.1 8B Instant"
+    },
+    {
+      "id": "llama-3.3-70b-versatile",
+      "name": "Llama 3.3 70B Versatile"
+    },
+    {
+      "id": "openai/gpt-oss-120b",
+      "name": "GPT-OSS 120B"
+    }
+  ]
+}
+```
+
+<Tip>
+  The server default model (used when `model_name` is omitted from `/upload-pdf`) is **`llama-3.1-8b-instant`** — a fast, lightweight option well-suited for straightforward document Q&A. For the most accurate answers on complex or technical documents, consider selecting **`meta-llama/llama-4-scout-17b-16e-instruct`** (Llama 4 Scout 17B), which offers significantly stronger reasoning and instruction-following capability at the cost of slightly higher latency.
+</Tip>

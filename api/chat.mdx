@@ -1,0 +1,120 @@
+---
+title: "POST /chat — Query a PDF Document with Agentic RAG"
+sidebarTitle: "POST /chat"
+description: "Send a natural-language question to the PDF Insight Pro agentic RAG pipeline. Returns an LLM-generated answer with the source context chunks used."
+---
+
+The `/chat` endpoint is the core of PDF Insight Pro. On each call, the server retrieves the top-matching document chunks from the session's FAISS index, loads the conversation history into a `ConversationBufferMemory`, runs a LangChain tool-calling agent with the Groq-hosted LLM, and returns the generated answer alongside the context chunks that were used to produce it. Optionally, the agent can also perform live web searches via Tavily to supplement the document context.
+
+## Request
+
+**Method:** `POST`  
+**Path:** `/chat`  
+**Content-Type:** `application/json`
+
+<ParamField body="session_id" type="string" required>
+  The UUID returned by `POST /upload-pdf`. Identifies which document and conversation context to use.
+</ParamField>
+
+<ParamField body="query" type="string" required>
+  The natural-language question to ask about the document. Must be at least 3 non-whitespace characters.
+</ParamField>
+
+<ParamField body="use_search" type="boolean" default="false">
+  When set to `true`, the agent is given access to a Tavily web search tool and may query the web to supplement information from the document. Requires `TAVILY_API_KEY` to be set on the server.
+</ParamField>
+
+<ParamField body="model_name" type="string" default="meta-llama/llama-4-scout-17b-16e-instruct">
+  The Groq-hosted LLM to use for this specific request. Overrides the model that was set at upload time for this call only.
+</ParamField>
+
+### Example request body
+
+```json
+{
+  "session_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "query": "What are the main conclusions of this document?",
+  "use_search": false,
+  "model_name": "meta-llama/llama-4-scout-17b-16e-instruct"
+}
+```
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8000/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "session_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+    "query": "What are the main conclusions of this document?",
+    "use_search": false,
+    "model_name": "meta-llama/llama-4-scout-17b-16e-instruct"
+  }'
+```
+
+## Response
+
+**Status:** `200 OK`
+
+<ResponseField name="status" type="string">
+  Always `"success"` on a successful response.
+</ResponseField>
+
+<ResponseField name="answer" type="string">
+  The LLM-generated answer to the submitted query, grounded in the retrieved document chunks and conversation history.
+</ResponseField>
+
+<ResponseField name="context_used" type="array">
+  The list of document chunks retrieved from the FAISS index that were passed to the agent as context. Each element contains the chunk text, its similarity score, and its source metadata.
+
+  <Expandable title="context_used item fields">
+    <ResponseField name="text" type="string">
+      The raw text content of the retrieved chunk.
+    </ResponseField>
+    <ResponseField name="score" type="number">
+      The FAISS similarity score for this chunk relative to the query. Lower values indicate higher similarity.
+    </ResponseField>
+    <ResponseField name="metadata" type="object">
+      Source metadata for the chunk, such as `source` (filename) and `page` (page number within the PDF).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```json
+{
+  "status": "success",
+  "answer": "The document concludes that renewable energy adoption must accelerate by 2035 to meet the agreed climate targets, citing three primary policy levers...",
+  "context_used": [
+    {
+      "text": "The panel concluded that a tripling of renewable capacity by 2035 is both technically feasible and economically justified...",
+      "score": 0.312,
+      "metadata": {
+        "source": "document.pdf",
+        "page": 14
+      }
+    },
+    {
+      "text": "Policy lever one: carbon pricing at scale. Policy lever two: direct investment subsidies. Policy lever three: grid modernisation mandates...",
+      "score": 0.428,
+      "metadata": {
+        "source": "document.pdf",
+        "page": 15
+      }
+    }
+  ]
+}
+```
+
+## Errors
+
+| Status | Detail |
+|--------|--------|
+| 400 | `Query cannot be empty` |
+| 400 | `Query must be at least 3 characters long` |
+| 404 | `Session not found or expired. Please upload a document first.` |
+| 500 | `Session data is incomplete. Please upload the document again.` |
+| 500 | `Error processing query: {error}` |
+
+<Tip>
+  Set `use_search: true` when your query concerns events or data that may post-date the document, or when the document itself acknowledges that figures are subject to update. The Tavily search tool is invoked by the agent only when it determines the document context alone is insufficient — it does not fire on every request.
+</Tip>

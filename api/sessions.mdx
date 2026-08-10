@@ -1,0 +1,194 @@
+---
+title: "Session Management Endpoints: History and Cleanup"
+sidebarTitle: "Sessions"
+description: "REST endpoints for managing PDF Insight Pro chat sessions: retrieve history, clear history, and remove a PDF session to free server resources."
+---
+
+PDF Insight Pro provides three session management endpoints that give clients full control over a conversation's lifecycle. Use them to inspect the messages exchanged so far, reset the conversation without re-uploading the document, or permanently destroy the session and reclaim server storage once you are done.
+
+---
+
+## POST /chat-history
+
+Retrieve the complete chat history for a session as an ordered list of user/assistant message pairs.
+
+### Request
+
+**Method:** `POST`  
+**Path:** `/chat-history`  
+**Content-Type:** `application/json`
+
+<ParamField body="session_id" type="string" required>
+  The UUID returned by `POST /upload-pdf` that identifies the session whose history you want to retrieve.
+</ParamField>
+
+```json
+{
+  "session_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+}
+```
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8000/chat-history \
+  -H "Content-Type: application/json" \
+  -d '{"session_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"}'
+```
+
+### Response
+
+**Status:** `200 OK`
+
+<ResponseField name="status" type="string">
+  Always `"success"` when the session is found.
+</ResponseField>
+
+<ResponseField name="history" type="array">
+  Ordered list of conversation turns. Each element is an object with two string fields.
+
+  <Expandable title="history item fields">
+    <ResponseField name="user" type="string">
+      The question the user submitted in this turn.
+    </ResponseField>
+    <ResponseField name="assistant" type="string">
+      The LLM-generated answer returned in this turn.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```json
+{
+  "status": "success",
+  "history": [
+    {
+      "user": "What is the main topic of this document?",
+      "assistant": "The document focuses on renewable energy policy frameworks..."
+    },
+    {
+      "user": "Which countries are discussed?",
+      "assistant": "The analysis covers the EU, United States, and China..."
+    }
+  ]
+}
+```
+
+### Errors
+
+| Status | Detail |
+|--------|--------|
+| 404 | `Session not found` |
+
+---
+
+## POST /clear-history
+
+Wipe the chat history for a session while keeping the uploaded PDF and its FAISS index intact. Subsequent `/chat` calls will start a fresh conversation against the same document.
+
+### Request
+
+**Method:** `POST`  
+**Path:** `/clear-history`  
+**Content-Type:** `application/json`
+
+<ParamField body="session_id" type="string" required>
+  The UUID of the session whose conversation history you want to clear.
+</ParamField>
+
+```json
+{
+  "session_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+}
+```
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8000/clear-history \
+  -H "Content-Type: application/json" \
+  -d '{"session_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"}'
+```
+
+### Response
+
+**Status:** `200 OK`
+
+<ResponseField name="status" type="string">
+  Always `"success"` when the history is cleared.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Always `"Chat history cleared"`.
+</ResponseField>
+
+```json
+{
+  "status": "success",
+  "message": "Chat history cleared"
+}
+```
+
+### Errors
+
+| Status | Detail |
+|--------|--------|
+| 404 | `Session not found` |
+
+---
+
+## POST /remove-pdf
+
+Permanently delete the PDF file and the entire session — including its FAISS index and chat history — from the server. Use this when you are finished with a document and want to free storage.
+
+### Request
+
+**Method:** `POST`  
+**Path:** `/remove-pdf`  
+**Content-Type:** `application/json`
+
+<ParamField body="session_id" type="string" required>
+  The UUID of the session to remove.
+</ParamField>
+
+```json
+{
+  "session_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+}
+```
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8000/remove-pdf \
+  -H "Content-Type: application/json" \
+  -d '{"session_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"}'
+```
+
+### Response
+
+**Status:** `200 OK`
+
+<ResponseField name="status" type="string">
+  Always `"success"` when the session is removed.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Always `"PDF file and session removed successfully"`.
+</ResponseField>
+
+```json
+{
+  "status": "success",
+  "message": "PDF file and session removed successfully"
+}
+```
+
+### Errors
+
+| Status | Detail |
+|--------|--------|
+| 404 | `Session not found or could not be removed` |
+
+<Warning>
+  This operation is **irreversible**. Calling `/remove-pdf` permanently deletes the uploaded PDF file and its associated FAISS index from the server. The `session_id` becomes invalid immediately, and no further requests can be made against it. If you need to query the same document again you must re-upload it via `POST /upload-pdf`.
+</Warning>

@@ -1,0 +1,92 @@
+{
+  "projectType": "api-service",
+  "projectName": "PDF Insight Pro",
+  "projectDescription": "An agentic RAG system built with FastAPI, FAISS, LangChain, and Groq that lets users upload PDF documents and ask questions answered by an intelligent agent capable of real-time web validation via Tavily.",
+  "theme": "luma",
+  "primaryColor": "#4F46E5",
+  "lightColor": "#EEF2FF",
+  "darkColor": "#1E1B4B",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/rag-pipeline",
+              "architecture/session-management"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/huggingface-spaces",
+              "deployment/android-app"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/overview",
+              "api/upload",
+              "api/chat",
+              "api/sessions",
+              "api/models"
+            ]
+          },
+          {
+            "group": "Data Models",
+            "pages": [
+              "api/models-reference",
+              "api/error-handling"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "PDF upload and intelligent text extraction using PyMuPDF",
+    "Agentic RAG pipeline using LangChain tool-calling agents",
+    "FAISS HNSW vector index for semantic similarity search",
+    "Real-time web search augmentation via Tavily API",
+    "Multiple LLM support via Groq (Llama 4 Scout, Llama 3.1, Llama 3.3)",
+    "Persistent session management with in-memory and file-based storage",
+    "Sentence Transformers embeddings using BAAI/bge-large-en-v1.5",
+    "Docker containerization and Hugging Face Spaces deployment",
+    "Native Android WebView client",
+    "Evaluated RAG system with 85.3% pass rate and 0.852 mean semantic similarity"
+  ],
+  "publicApiSurface": [
+    "GET /",
+    "POST /upload-pdf",
+    "POST /chat",
+    "POST /chat-history",
+    "POST /clear-history",
+    "POST /remove-pdf",
+    "GET /models",
+    "ChatRequest",
+    "SessionRequest",
+    "UploadResponse",
+    "ChatResponse",
+    "ChatHistoryResponse",
+    "StatusResponse",
+    "ModelsResponse"
+  ]
+}

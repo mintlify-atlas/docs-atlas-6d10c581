@@ -1,0 +1,144 @@
+---
+title: "PDF Insight Pro System Architecture and Component Guide"
+sidebarTitle: "Overview"
+description: "Explore the layered architecture of PDF Insight Pro: API routes, service layer, utility functions, storage, and external integrations with Groq and Tavily."
+---
+
+PDF Insight Pro is built on a modular, layered architecture that enforces a strict separation of concerns — each layer has one clearly defined responsibility, and no layer skips a layer below it. HTTP requests enter at the presentation layer, travel through FastAPI route handlers in `api/`, are processed by the business-logic services in `services/`, and are finally resolved by purpose-built utility functions in `utils/`. External I/O — vector storage, LLM inference, and web search — is isolated at the edges, making the core pipeline easy to test and extend.
+
+## Layers
+
+<CardGroup cols={2}>
+  <Card title="Presentation Layer" icon="display">
+    End-user clients that speak HTTP/JSON to the API. Includes the **Web Browser UI** (served from `static/`) and the **Android WebView Client** bundled in the `Android App/` directory. Neither client contains business logic; they delegate everything to the API layer.
+  </Card>
+  <Card title="API Layer" icon="route">
+    FastAPI route handlers living in `api/`. Four modules divide responsibilities cleanly:
+    - `upload_routes.py` — PDF intake and chunking
+    - `chat_routes.py` — query processing and response streaming
+    - `session_routes.py` — session lifecycle endpoints
+    - `utility_routes.py` — model listing and health checks
+
+    All modules are wired together in `app.py` via the `create_app()` factory.
+  </Card>
+  <Card title="Service Layer" icon="gears">
+    Core business logic in `services/`:
+    - `rag_service.py` — `RAGService` class: agent creation, tool orchestration, fallback strategy
+    - `llm_service.py` — `ChatGroq` instantiation and Tavily tool factory
+    - `session_service.py` — `SessionManager` class: in-memory cache + file persistence
+  </Card>
+  <Card title="Utility Layer" icon="wrench">
+    Stateless helper functions in `utils/`:
+    - `text_processing.py` — PDF loading, paragraph chunking, embedding generation, context assembly
+    - `faiss_utils.py` — FAISS HNSW index construction, similarity search, filtering
+    - `session_utils.py` — pickle serialisation/deserialisation, file-path helpers, validation
+  </Card>
+  <Card title="Storage" icon="hard-drive">
+    The `uploads/` directory (`Config.UPLOAD_DIR`) is the single physical store. It holds two artefact types side-by-side:
+    - `{session_id}_{filename}.pdf` — the original uploaded PDF
+    - `{session_id}_session.pkl` — the pickle-serialised session snapshot (chunks + chat history)
+
+    The FAISS index is held **in memory only** and is rebuilt from the serialised chunks when a session is reloaded after a restart.
+  </Card>
+  <Card title="External Services" icon="cloud">
+    Two external APIs are consumed at the service layer:
+    - **Groq LLM API** (`GROQ_API_KEY`) — powers all `ChatGroq` instances used for inference. Default model: `llama-3.1-8b-instant`.
+    - **Tavily Web Search API** (`TAVILY_API_KEY`) — optional web-augmentation tool exposed to the LangChain agent when `use_search=True`.
+  </Card>
+</CardGroup>
+
+## Project Structure
+
+```text
+PDF-Insight-Beta/
+├── app.py                      # Main FastAPI application entry point
+├── gen_dataset.py              # Dataset generation and RAG evaluation scripts
+├── test_RAG.ipynb              # Jupyter notebook for RAG system testing and metrics
+├── requirements.txt            # Python dependencies
+├── Dockerfile                  # Container configuration for deployment
+├── LICENSE                     # MIT license file
+├── README.md                   # Project documentation
+├── README_hf.md                # Hugging Face Spaces specific documentation
+│
+├── api/                        # API route handlers (modular FastAPI routes)
+│   ├── __init__.py             # Exports all route handlers
+│   ├── chat_routes.py          # Chat and conversation management endpoints
+│   ├── session_routes.py       # Session lifecycle management
+│   ├── upload_routes.py        # PDF upload and processing endpoints
+│   └── utility_routes.py       # Utility endpoints (models, health checks)
+│
+├── configs/                    # Configuration management
+│   └── config.py               # Centralised configuration and environment variables
+│
+├── models/                     # Pydantic data models
+│   └── models.py               # Request/response models for API validation
+│
+├── services/                   # Core business logic services
+│   ├── __init__.py             # Service module initialisation
+│   ├── llm_service.py          # Language model integration and management
+│   ├── rag_service.py          # RAG implementation with agentic capabilities
+│   └── session_service.py      # Session persistence and management
+│
+├── utils/                      # Utility functions and helpers
+│   ├── __init__.py             # Utility module initialisation
+│   ├── faiss_utils.py          # FAISS vector database operations
+│   ├── session_utils.py        # Session data serialisation/deserialisation
+│   └── text_processing.py      # PDF text extraction and chunking utilities
+│
+├── static/                     # Frontend web application
+│   ├── index.html              # Main web interface
+│   ├── css/
+│   │   └── styles.css          # Application styling and responsive design
+│   └── js/
+│       └── app.js              # Frontend JavaScript for user interactions
+│
+├── development_scripts/        # Legacy and development utilities
+│   ├── app.py                  # Original monolithic application (deprecated)
+│   └── preprocessing.py        # Original preprocessing functions (deprecated)
+│
+├── uploads/                    # Temporary storage for uploaded files and sessions
+│   ├── *.pdf                   # Uploaded PDF documents
+│   └── *_session.pkl           # Serialised session data
+│
+└── Android App/                # Native Android application
+    ├── app/                    # Android app source code
+    │   ├── src/main/java/com/jatinmehra/  # Java source files
+    │   ├── src/main/res/       # Android resources (layouts, drawables, etc.)
+    │   └── AndroidManifest.xml # Android app configuration
+    ├── gradle/                 # Gradle build system files
+    └── build.gradle            # Project build configuration
+```
+
+## Data Flow
+
+The following sequence describes how a chat query travels through the full stack and returns a response.
+
+<Steps>
+  <Step title="HTTP Request arrives at app.py">
+    The browser or Android WebView sends a `POST /chat` JSON body (`ChatRequest`) to the FastAPI application created by `create_app()`. CORS middleware validates the origin, then the request is dispatched to `chat_handler` in `api/chat_routes.py`.
+  </Step>
+  <Step title="Route handler validates and loads session">
+    `chat_handler` validates the query string (non-empty, ≥ 3 characters), then calls `session_manager.get_session(session_id, model_name)`. The `SessionManager` checks the in-memory cache first; if the session is absent it loads the pickle from `uploads/` and reconstructs the FAISS index on the fly.
+  </Step>
+  <Step title="Initial retrieval via utilities">
+    The handler calls `retrieve_similar_chunks()` from `utils/faiss_utils.py` to pull `Config.INITIAL_CONTEXT_CHUNKS` (5) candidate chunks from the FAISS index before handing off to the service layer.
+  </Step>
+  <Step title="RAG service builds and runs the agent">
+    `rag_service.generate_response()` prepares the context string via `prepare_context_from_chunks()`, creates a LangChain `AgentExecutor` with up to two tools (`vector_database_search` and optionally `tavily_search_results_json`), then calls `execute_agent()`. If the agent fails, the service falls back to `fallback_response()` — direct tool use plus a plain LLM call.
+  </Step>
+  <Step title="Groq / Tavily I/O">
+    The LangChain agent calls the Groq API (via `ChatGroq`) for LLM inference, and optionally calls the Tavily Search API for web-augmented context. Both calls are made synchronously within the `AgentExecutor` invocation.
+  </Step>
+  <Step title="Response returned and session persisted">
+    The chat response is extracted from `response["output"]`, appended to `session_data["chat_history"]`, and re-serialised to `uploads/{session_id}_session.pkl` via `save_session_to_file()`. A `ChatResponse` Pydantic model — including the answer text and a `context_used` array of `(text, score, metadata)` objects — is returned as JSON to the client.
+  </Step>
+</Steps>
+
+<Note>
+  Configuration constants referenced throughout the codebase — chunk size, similarity threshold, FAISS parameters, agent iterations — are all centralised in `configs/config.py` as class attributes on `Config`. Refer to that file as the single source of truth for all tunable values.
+</Note>
+
+## Further Reading
+
+- [RAG Pipeline](/architecture/rag-pipeline) — detailed breakdown of document ingestion, FAISS indexing, the agentic query loop, and evaluation metrics.
+- [Session Management](/architecture/session-management) — how sessions are created, cached, serialised, reloaded, and cleaned up across server restarts.
